@@ -10,8 +10,31 @@ android {
         applicationId "com.silentcam.app"
         minSdk 29
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        // 빌드할 때마다 번호가 커져야 설치된 앱 위에 업데이트(덮어쓰기)할 수 있습니다
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionName "1." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    // 서명 키는 저장소에 올리지 않고 빌드 서버(GitHub Actions)가 보관합니다.
+    // 항상 같은 키로 서명해야 이전 버전 위에 업데이트할 수 있습니다.
+    def ksFile = file('silentcam.keystore')
+    def ksPass = System.getenv('KEYSTORE_PASS')
+    def canSign = ksFile.exists() && ksPass
+    signingConfigs {
+        release {
+            if (canSign) {
+                storeFile ksFile
+                storePassword ksPass
+                keyAlias 'silentcam'
+                keyPassword ksPass
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (canSign) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
     }
 
     compileOptions {
