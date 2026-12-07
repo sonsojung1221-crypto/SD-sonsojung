@@ -31,10 +31,40 @@ const tx = async (mode, fn) => {
     t.onerror = () => rej(t.error);
   });
 };
-const addItem = (blob, type, tag = '') => {
+const addItem = (blob, type, tag = '', thumb = null) => {
   if (autoSave) { if (native) saveNative(blob, type, tag).catch(() => {}); else downloadBlob(blob, type, tag); }
-  return tx('readwrite', s => s.add({ blob, type, tag, time: Date.now() }));
+  return tx('readwrite', s => s.add({ blob, type, tag, thumb, time: Date.now() }));
 };
+// 가장 최근 항목 하나만 읽기 (전체를 읽지 않음)
+const latestItem = () => dbReady.then(db => new Promise(res => {
+  const r = db.transaction('photos').objectStore('photos').openCursor(null, 'prev');
+  r.onsuccess = () => res(r.result ? r.result.value : null);
+  r.onerror = () => res(null);
+}));
+
+// ---------- 썸네일 (목록·버튼용 작은 사진: 원본 대신 써서 빠르고 메모리를 덜 씀) ----------
+const THUMB = 240;
+function thumbFrom(src, w, h) {
+  const sc = Math.min(1, THUMB / Math.min(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.7));
+}
+// 예전에 찍어 썸네일이 없는 항목용: 원본에서 한 번 만들어 저장
+async function thumbFromItem(p) {
+  if (!isVideo(p)) {
+    const bmp = await createImageBitmap(p.blob);
+    try { return await thumbFrom(bmp, bmp.width, bmp.height); } finally { bmp.close && bmp.close(); }
+  }
+  const v = document.createElement('video'), u = URL.createObjectURL(p.blob);
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
+  try {
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; setTimeout(rej, 6000); });
+    if (isFinite(v.duration) && v.duration > 0.2) { v.currentTime = 0.1; await new Promise(r => { v.onseeked = r; setTimeout(r, 2000); }); }
+    return await thumbFrom(v, v.videoWidth, v.videoHeight);
+  } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); }
+}
 // 웹: 촬영 즉시 파일로 내려받아 저장 (안드로이드는 다운로드 폴더, 아이폰은 파일 앱/저장 확인창)
 function downloadBlob(blob, type, tag = '') {
   const isPhoto = type === 'photo';
@@ -86,19 +116,21 @@ async function startCamera() {
   }
 }
 
+const shotCanvas = document.createElement('canvas'); // 매번 새로 만들지 않고 재사용
 async function capture() {
   if (busy || !stream || !preview.videoWidth) return;
   busy = true;
-  const c = document.createElement('canvas');
-  c.width = preview.videoWidth; c.height = preview.videoHeight;
-  const ctx = c.getContext('2d');
-  if (facing === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(preview, 0, 0);
-  if ($('stealth').hidden) { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
-  await addItem(blob, 'photo');
-  await refreshThumb();
-  busy = false;
+  try {
+    const c = shotCanvas;
+    c.width = preview.videoWidth; c.height = preview.videoHeight; // 크기 지정 시 이전 내용·변형 초기화
+    const ctx = c.getContext('2d');
+    if (facing === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(preview, 0, 0);
+    if ($('stealth').hidden) { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+    const [blob, thumb] = await Promise.all([new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)), thumbFrom(c, c.width, c.height)]);
+    await addItem(blob, 'photo', '', thumb);
+    setThumb(thumb);
+  } finally { busy = false; }
 }
 
 async function shoot() {
@@ -251,14 +283,15 @@ async function toggleRecord() {
     if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
     alert('이 브라우저는 영상 촬영을 지원하지 않습니다.'); return;
   }
+  const thumbP = thumbFrom(preview, preview.videoWidth, preview.videoHeight).catch(() => null);
   const makeRecorder = (recTracks, tag) => {
     const chunks = [];
     const r = new MediaRecorder(new MediaStream(recTracks), { mimeType: mime });
     r.ondataavailable = e => e.data.size && chunks.push(e.data);
     r.onstop = async () => {
       const blob = new Blob(chunks, { type: mime.split(';')[0] });
-      if (blob.size) await addItem(blob, 'video', tag);
-      await refreshThumb();
+      const thumb = await thumbP;
+      if (blob.size) { await addItem(blob, 'video', tag, thumb); setThumb(thumb); }
     };
     return r;
   };
@@ -325,45 +358,141 @@ function exitStealth() {
   el.addEventListener('contextmenu', e => e.preventDefault());
 })();
 
-// ---------- UI ----------
-let thumbUrl;
-async function refreshThumb() {
-  const list = await allItems();
-  if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+// ---------- 카메라 버튼의 작은 사진 ----------
+let thumbUrl = null;
+function setThumb(blob) {
   const img = $('thumbImg');
-  const first = list[0];
-  if (first && !isVideo(first)) { thumbUrl = URL.createObjectURL(first.blob); img.src = thumbUrl; }
-  else img.removeAttribute('src');
+  if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+  thumbUrl = blob ? URL.createObjectURL(blob) : null;
+  if (thumbUrl) img.src = thumbUrl; else img.removeAttribute('src');
+}
+async function refreshThumb() {
+  const p = await latestItem();
+  setThumb(p ? (p.thumb || (isVideo(p) ? null : p.blob)) : null);
 }
 
-let urls = [];
+// ---------- 갤러리 (목록) ----------
+let items = [], gridUrls = [], thumbQueue = Promise.resolve();
+const grid = $('grid');
 async function openGallery() {
-  const list = await allItems();
-  urls.forEach(URL.revokeObjectURL); urls = [];
-  const grid = $('grid'); grid.innerHTML = '';
-  list.forEach(p => {
-    const u = URL.createObjectURL(p.blob); urls.push(u);
-    const wrap = document.createElement('div'); wrap.className = 'item' + (isVideo(p) ? ' vid' : '');
-    let el;
-    if (isVideo(p)) { el = document.createElement('video'); el.src = u + '#t=0.1'; el.muted = true; el.preload = 'metadata'; el.playsInline = true; }
-    else { el = new Image(); el.src = u; el.alt = '사진'; }
-    el.onclick = () => openViewer(p, u);
-    wrap.appendChild(el); grid.appendChild(wrap);
+  items = await allItems();
+  gridUrls.forEach(URL.revokeObjectURL); gridUrls = [];
+  const frag = document.createDocumentFragment();
+  items.forEach((p, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'item' + (isVideo(p) ? ' vid' : '');
+    wrap.dataset.i = i;
+    const img = new Image(); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    if (p.thumb) { const u = URL.createObjectURL(p.thumb); gridUrls.push(u); img.src = u; }
+    else queueThumb(p, img);
+    wrap.appendChild(img); frag.appendChild(wrap);
   });
-  $('empty').hidden = list.length > 0;
+  grid.replaceChildren(frag);
+  $('empty').hidden = items.length > 0;
   $('gallery').hidden = false;
+  if (!recorder) preview.pause(); // 목록을 보는 동안 카메라 화면 그리기 멈춤 (배터리 절약)
 }
-let current;
-function openViewer(p, u) {
-  current = p;
-  const v = isVideo(p);
-  $('viewerImg').hidden = v; $('viewerVideo').hidden = !v;
-  if (v) $('viewerVideo').src = u; else $('viewerImg').src = u;
-  const a = $('viewerSave'); a.href = u;
-  a.download = 'silent-' + new Date(p.time).toISOString().replace(/[:.]/g, '-') + (p.tag === 'original' ? '-original' : '') + '.' + extOf(p);
+// 썸네일이 없는 예전 항목은 하나씩 차례로 만들어 저장 (한꺼번에 하면 버벅임)
+function queueThumb(p, img) {
+  thumbQueue = thumbQueue.then(async () => {
+    if ($('gallery').hidden) return;
+    try {
+      const t = await thumbFromItem(p);
+      if (!t) return;
+      p.thumb = t;
+      tx('readwrite', s => s.put(p)).catch(() => {});
+      const u = URL.createObjectURL(t); gridUrls.push(u); img.src = u;
+    } catch (e) {}
+  });
+}
+function closeGallery() {
+  $('gallery').hidden = true;
+  grid.replaceChildren();
+  gridUrls.forEach(URL.revokeObjectURL); gridUrls = [];
+  preview.play().catch(() => {});
+  refreshThumb();
+}
+grid.onclick = e => { const w = e.target.closest('.item'); if (w) openViewer(+w.dataset.i); };
+
+// ---------- 크게 보기 (옆으로 넘겨 보기) ----------
+// 가로로 늘어선 칸을 손가락으로 넘기면 한 장씩 멈춥니다(scroll-snap).
+// 메모리를 아끼려고 지금 사진과 바로 옆 사진만 원본을 불러옵니다.
+const track = $('track');
+const fullUrls = new Map(), loaded = new Set();
+let vIdx = -1;
+const current = () => items[vIdx];
+const fileName = p => 'silent-' + new Date(p.time).toISOString().replace(/[:.]/g, '-') + (p.tag === 'original' ? '-original' : '') + '.' + extOf(p);
+function fullUrl(p) {
+  let u = fullUrls.get(p.id);
+  if (!u) { u = URL.createObjectURL(p.blob); fullUrls.set(p.id, u); }
+  return u;
+}
+function loadSlide(i) {
+  const slide = track.children[i];
+  if (!slide || loaded.has(i)) return;
+  const p = items[i];
+  let el;
+  if (isVideo(p)) { el = document.createElement('video'); el.controls = true; el.playsInline = true; el.preload = 'metadata'; }
+  else { el = new Image(); el.alt = '사진'; el.decoding = 'async'; }
+  el.src = fullUrl(p);
+  slide.appendChild(el);
+  loaded.add(i);
+}
+function unloadSlide(i) {
+  const slide = track.children[i], p = items[i];
+  loaded.delete(i);
+  if (slide) {
+    const el = slide.firstChild;
+    if (el && el.tagName === 'VIDEO') { el.pause(); el.removeAttribute('src'); el.load(); }
+    slide.replaceChildren();
+  }
+  const u = p && fullUrls.get(p.id);
+  if (u) { URL.revokeObjectURL(u); fullUrls.delete(p.id); }
+}
+function showSlide(i) {
+  if (i === vIdx || i < 0 || i >= items.length) return;
+  const old = track.children[vIdx]?.firstChild;
+  if (old && old.tagName === 'VIDEO') old.pause();
+  vIdx = i;
+  [...loaded].forEach(j => { if (Math.abs(j - i) > 1) unloadSlide(j); });
+  for (let j = i - 1; j <= i + 1; j++) if (j >= 0 && j < items.length) loadSlide(j);
+  const p = items[i], a = $('viewerSave');
+  a.href = fullUrl(p); a.download = fileName(p);
+  $('counter').textContent = (i + 1) + ' / ' + items.length;
+  $('prevBtn').disabled = i === 0;
+  $('nextBtn').disabled = i === items.length - 1;
+}
+function openViewer(i) {
+  const frag = document.createDocumentFragment();
+  for (let j = 0; j < items.length; j++) { const d = document.createElement('div'); d.className = 'slide'; frag.appendChild(d); }
+  track.replaceChildren(frag);
+  loaded.clear(); vIdx = -1;
   $('viewer').hidden = false;
+  track.scrollLeft = i * track.clientWidth;
+  showSlide(i);
 }
-function closeViewer() { $('viewerVideo').pause(); $('viewer').hidden = true; }
+function closeViewer() {
+  [...loaded].forEach(unloadSlide);
+  fullUrls.forEach(u => URL.revokeObjectURL(u)); fullUrls.clear();
+  track.replaceChildren();
+  $('viewer').hidden = true; vIdx = -1;
+}
+const goSlide = d => {
+  const i = clamp(vIdx + d, 0, items.length - 1);
+  track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+};
+let scrollRaf = 0;
+track.addEventListener('scroll', () => {
+  if (scrollRaf) return;
+  scrollRaf = requestAnimationFrame(() => {
+    scrollRaf = 0;
+    const w = track.clientWidth;
+    if (w && vIdx >= 0) showSlide(clamp(Math.round(track.scrollLeft / w), 0, items.length - 1));
+  });
+}, { passive: true });
+addEventListener('resize', () => { if (vIdx >= 0) track.scrollLeft = vIdx * track.clientWidth; });
+$('prevBtn').onclick = () => goSlide(-1);
+$('nextBtn').onclick = () => goSlide(1);
 
 $('shutter').onclick = shoot;
 $('recBtn').onclick = toggleRecord;
@@ -383,11 +512,16 @@ $('timerBtn').onclick = () => {
   $('timerLabel').textContent = timer ? timer + '초' : '끔';
 };
 $('thumb').onclick = $('galleryBtn').onclick = openGallery;
-$('closeGallery').onclick = () => { $('gallery').hidden = true; refreshThumb(); };
+$('closeGallery').onclick = closeGallery;
 $('viewerClose').onclick = closeViewer;
 $('viewerDelete').onclick = async () => {
-  if (!confirm('삭제할까요?')) return;
-  await delItem(current.id); closeViewer(); openGallery();
+  const p = current();
+  if (!p || !confirm('삭제할까요?')) return;
+  const i = vIdx;
+  await delItem(p.id);
+  closeViewer();
+  await openGallery();
+  if (items.length) openViewer(Math.min(i, items.length - 1)); // 삭제 후 옆 사진으로 계속 보기
 };
 $('clearAll').onclick = async () => {
   if (confirm('모두 삭제할까요?')) { await clearItems(); openGallery(); }
@@ -399,20 +533,30 @@ window.nativeKey = k => {
 };
 // 앱(APK)에서는 '저장'을 누르면 기기 갤러리에 저장
 $('viewerSave').onclick = e => {
-  if (!native || !current) return;
+  const p = current();
+  if (!native || !p) return;
   e.preventDefault();
-  saveNative(current.blob, isVideo(current) ? 'video' : 'photo', current.tag || '').then(() => alert('갤러리에 저장했습니다.'));
+  saveNative(p.blob, isVideo(p) ? 'video' : 'photo', p.tag || '').then(() => alert('갤러리에 저장했습니다.'));
 };
 // 볼륨 업: 사진 / 볼륨 다운: 영상 (※ 브라우저가 볼륨 키를 전달하는 기기에서만 동작)
 document.addEventListener('keydown', e => {
-  const camera = $('gallery').hidden && $('viewer').hidden;
+  if (!$('viewer').hidden) {
+    if (e.key === 'ArrowLeft') goSlide(-1);
+    else if (e.key === 'ArrowRight') goSlide(1);
+    else if (e.key === 'Escape') closeViewer();
+    return;
+  }
+  const camera = $('gallery').hidden;
   if (!camera) return;
   if (e.key === 'AudioVolumeUp' || e.key === 'VolumeUp') { e.preventDefault(); shoot(); }
   else if (e.key === 'AudioVolumeDown' || e.key === 'VolumeDown') { e.preventDefault(); toggleRecord(); }
   else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); shoot(); }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
+  if (document.hidden) { // 다른 앱으로 가면 카메라를 꺼서 배터리 절약 (촬영 중이면 유지)
+    if (!recorder && stream) { stream.getTracks().forEach(t => t.stop()); }
+    return;
+  }
   if (!stream?.active) startCamera();
   if (!$('stealth').hidden) keepAwake();
 });
