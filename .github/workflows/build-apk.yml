@@ -1,0 +1,69 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'   # 매주 월요일: 서명 키 보관본이 만료되지 않게 갱신
+  push:
+    branches: ['claude/loving-feynman-8uylwe']
+    paths: ['android/**', 'index.html', 'style.css', 'app.js', 'sw.js', 'manifest.webmanifest', 'icons/**', '.github/workflows/build-apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      # 서명 키: 저장소에는 올리지 않고 Actions 캐시에만 보관 (비공개)
+      - name: Restore signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: |
+            android/app/silentcam.keystore
+            android/app/silentcam.pass
+          key: silentcam-signing-key-v1
+      - name: Create signing key (처음 한 번만)
+        if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          pass="$(openssl rand -hex 16)"
+          echo "$pass" > android/app/silentcam.pass
+          keytool -genkeypair -keystore android/app/silentcam.keystore -storepass "$pass" -keypass "$pass" \
+            -alias silentcam -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=SilentCamera, O=Personal"
+      - name: Build signed APK
+        working-directory: android
+        run: |
+          export KEYSTORE_PASS="$(cat app/silentcam.pass)"
+          gradle --no-daemon assembleRelease
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk SilentCamera.apk
+      - name: Publish release (같은 링크로 계속 최신 APK 제공)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: 무음 카메라 APK (최신)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          files: SilentCamera.apk
+          body: 폰에서 SilentCamera.apk 를 받아 설치하세요. 이미 설치돼 있으면 같은 파일로 덮어 설치(업데이트)됩니다.
+
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Touch signing key cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            android/app/silentcam.keystore
+            android/app/silentcam.pass
+          key: silentcam-signing-key-v1

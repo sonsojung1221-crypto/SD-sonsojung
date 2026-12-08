@@ -1,0 +1,5 @@
+android/app/silentcam.keystore
+android/app/silentcam.pass
+android/.gradle/
+android/app/build/
+android/build/
