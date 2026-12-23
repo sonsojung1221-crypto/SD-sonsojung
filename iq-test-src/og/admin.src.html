@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>개발자 페이지 – IQ 테스트</title>
+<meta name="theme-color" content="#111318">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111318'/%3E%3Cpath d='M8 48 C20 48 24 14 32 14 S44 48 56 48' fill='none' stroke='%238DB7FF' stroke-width='3.5'/%3E%3Cline x1='32' y1='10' x2='32' y2='52' stroke='%23F3F4F6' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111318;--ink:#F3F4F6;--mute:#A0A6B2;--dim:#7C8290;--rule:#2B2F38;--line:#3A3F4A;--paper:#181B21;--act:#8DB7FF;--tint:#1A2538;--err:#FF8F80;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 'Gothic A1',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:300;letter-spacing:-.03em}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:transparent;font-weight:500;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--act);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,18px)}
+.mast{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:22px;font-size:14px;color:var(--mute)}
+.mast b{color:var(--ink);font-weight:700;font-size:15px}
+.mast a{color:var(--mute)}
+/* login */
+.login{max-width:420px;padding:clamp(56px,12vh,120px) 0}
+.login h1{font-size:clamp(44px,8vw,64px);font-weight:200;letter-spacing:-.05em;line-height:1}
+.login p{color:var(--mute);margin:14px 0 26px}
+.login label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.login input{min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--paper);font-size:16px}
+.login .btn{width:100%;min-height:54px;margin-top:14px;font-size:16px}
+.msg{color:var(--err);font-weight:600;font-size:14px;margin:12px 0 0;min-height:22px}
+.setup{border:1px solid var(--rule);border-radius:16px;padding:18px 20px;margin-top:20px;background:var(--paper);color:var(--mute);font-size:14px}
+.setup b{color:var(--ink)}
+.setup ol{margin:8px 0 0;padding-left:20px}
+/* dashboard */
+.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;padding:clamp(32px,5vw,56px) 0 clamp(20px,3vw,28px)}
+.top h1{font-size:clamp(40px,6vw,64px);font-weight:200;letter-spacing:-.05em;line-height:1}
+.top p{margin:10px 0 0;color:var(--mute);font-size:14px}
+.top .acts{display:flex;gap:8px}
+.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.kpi div{padding:18px 16px 16px 0}
+.kpi div+div{padding-left:16px;border-left:1px solid var(--rule)}
+.kpi b{display:block;font-size:clamp(34px,4.4vw,52px);font-weight:200;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mute)}
+@media(max-width:760px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi div:nth-child(odd){padding-left:0;border-left:0}.kpi div:nth-child(n+3){border-top:1px solid var(--rule)}.kpi div:last-child{grid-column:1/-1}}
+.grid2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);padding:clamp(28px,4vw,44px) 0;border-bottom:1px solid var(--rule)}
+.grid3{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,4fr) minmax(0,5fr);gap:clamp(24px,4vw,48px);padding:clamp(28px,4vw,44px) 0;border-bottom:1px solid var(--rule)}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.sec h2{font-size:22px;margin-bottom:4px}
+.sec .sub{font-size:13px;color:var(--mute);margin:0 0 14px}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-size:11px;fill:var(--mute)}
+.chart .vl{fill:var(--ink);font-size:11px}
+.bars{list-style:none;margin:0;padding:0}
+.bars li{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:4px 12px;align-items:center;padding:7px 0}
+.bars .nm{display:flex;align-items:center;gap:10px;font-size:14px}
+.bars .nm i{flex:none;width:30px;height:30px;border-radius:9px;overflow:hidden;position:relative}
+.bars .nm i svg{position:absolute;inset:-1px;width:32px;height:32px}
+.bars .n{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.bars .n small{display:block;color:var(--mute);font-size:12px}
+.bars .tr{grid-column:1/-1;height:4px;background:var(--rule);border-radius:2px;overflow:hidden}
+.bars .tr em{display:block;height:100%;background:var(--act);border-radius:2px}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 24px}
+.mini h3{font-size:14px;font-weight:600;letter-spacing:0;margin-bottom:6px}
+.mini dl{margin:0}
+.mini dl div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--rule);font-size:13.5px}
+.mini dt{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* list */
+.lhd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:clamp(28px,4vw,44px) 0 14px}
+.lhd h2{font-size:28px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools input{min-height:44px;border:1px solid var(--line);border-radius:999px;padding:0 16px;background:var(--paper);width:min(220px,60vw)}
+.rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.rows li{display:grid;grid-template-columns:3.2em 40px minmax(0,1.3fr) minmax(0,2fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.rows .iq{font-size:30px;font-weight:200;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rows i{display:block;width:40px;height:40px;border-radius:12px;overflow:hidden;position:relative}
+.rows i svg{position:absolute;inset:-2px;width:44px;height:44px}
+.rows .who b{display:block;font-weight:600}
+.rows .who small{display:block;color:var(--mute);font-size:13px}
+.rows .ab{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rows .ab b{color:var(--ink);font-weight:500}
+.rows .ab .w{color:var(--err)}
+.rows .ra{display:flex;gap:6px}
+.rows .ra a,.rows .ra button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font-size:13px;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.rows .ra button.arm{border-color:var(--err);color:var(--err)}
+@media(max-width:760px){.rows li{grid-template-columns:2.8em 40px minmax(0,1fr)}.rows .ab{grid-column:3}.rows .ra{grid-column:3}}
+.empty{padding:28px 0;color:var(--mute)}
+.more{display:flex;justify-content:center;padding:22px 0 64px}
+.foot{padding:24px 0 48px;color:var(--dim);font-size:13px;border-top:1px solid var(--rule)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mast"><b>IQ 테스트</b><a href="./">사이트로 가기</a></div>
+
+  <section class="login" id="login" hidden>
+    <h1>개발자 페이지</h1>
+    <p>응시자들의 검사 결과를 보는 페이지입니다.</p>
+    <form id="lf"><label for="pw">개발자 비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
+      <button class="btn pri" type="submit">들어가기</button></form>
+    <p class="msg" id="lmsg" aria-live="polite"></p>
+    <div class="setup" id="setup" hidden></div>
+  </section>
+
+  <main id="dash" hidden>
+    <div class="top"><div><h1>개발자 페이지</h1><p id="upd"></p></div><div class="acts"><button class="btn" id="re">새로고침</button><button class="btn" id="out">로그아웃</button></div></div>
+    <div class="kpi" id="kpi"></div>
+    <div class="grid2">
+      <section class="sec"><h2>IQ 분포</h2><p class="sub">막대는 실제 응시자 수, 선은 정규분포라면 기대되는 수입니다.</p><div class="chart" id="hist"></div></section>
+      <section class="sec"><h2>최근 30일 응시</h2><p class="sub" id="dsub">하루 응시 수 (한국 시간)</p><div class="chart" id="days"></div></section>
+    </div>
+    <div class="grid3">
+      <section class="sec"><h2>결과 동물</h2><p class="sub">점수 구간별 인원</p><ul class="bars" id="tiers"></ul></section>
+      <section class="sec"><h2>유형별 평균</h2><p class="sub">응시자 평균 점수 (평균 100)</p><ul class="bars" id="abil"></ul></section>
+      <section class="sec"><h2>응시자 정보</h2><p class="sub">어디서 어떻게 왔는지</p><div class="mini" id="mini"></div></section>
+    </div>
+    <div class="lhd"><h2>응시 기록</h2><div class="tools"><input id="q" type="search" placeholder="이름으로 찾기" aria-label="이름으로 찾기"><button class="btn" id="csv">CSV 받기</button></div></div>
+    <ul class="rows" id="rows"></ul>
+    <p class="empty" id="empty" hidden>아직 저장된 결과가 없습니다. 사이트에서 검사를 끝내면 여기에 나타납니다.</p>
+    <div class="more"><button class="btn" id="more" hidden>더 보기</button></div>
+  </main>
+  <footer class="foot">이 페이지는 검색에 노출되지 않습니다. 비밀번호는 Cloudflare Pages 설정의 ADMIN_KEY 값입니다.</footer>
+</div>
+<script>
+/*__CHAR__*/
+</script>
+<script>
+{
+  const Z = window.IQC, $ = s => document.querySelector(s);
+  const AGES = ['13–15세', '16–19세', '20–29세', '30–39세', '40–49세', '50–59세', '60–69세', '70세 이상'];
+  const ABN = { fr: '행렬', vs: '도형 유추', vr: '다른 하나', wm: '수열', ps: '전개도' };
+  const MODE = { mini: '5분', quick: '간단', full: '정밀' }, VIA = { share: '공유 링크', direct: '직접 방문' }, DEV = { mobile: '휴대폰', tablet: '태블릿', desktop: 'PC' };
+  const APP = { kakao: '카카오톡', instagram: '인스타그램', facebook: '페이스북', line: '라인', naver: '네이버 앱', everytime: '에브리타임', '': '일반 브라우저' };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = { get: () => { try { return localStorage.getItem('iq-admin') || ''; } catch (e) { return ''; } }, set: v => { try { v ? localStorage.setItem('iq-admin', v) : localStorage.removeItem('iq-admin'); } catch (e) {} } };
+  let key = store.get(), last = null, q = '', busy = false;
+  const fmtN = n => Number(n || 0).toLocaleString('ko-KR');
+  const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+  const tier = k => Z.TIERS.find(t => t.k === k) || Z.TIERS[3];
+  const kst = ts => new Date(ts).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  const ago = ts => { const s = (Date.now() - ts) / 1000; return s < 60 ? '방금' : s < 3600 ? `${Math.floor(s / 60)}분 전` : s < 86400 ? `${Math.floor(s / 3600)}시간 전` : kst(ts); };
+  const mmss = s => s == null ? '–' : `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초`;
+  const Phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+
+  async function api(path, opt = {}) {
+    const r = await fetch(path, Object.assign({}, opt, { headers: Object.assign({ authorization: 'Bearer ' + encodeURIComponent(key) }, opt.body ? { 'content-type': 'application/json' } : {}) }));
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) { const err = new Error((d && d.error) || 'http-' + r.status); err.status = r.status; throw err; }
+    return d;
+  }
+  function showLogin(msg, setup) {
+    $('#dash').hidden = true; $('#login').hidden = false; $('#lmsg').textContent = msg || '';
+    const s = $('#setup'); s.hidden = !setup; if (setup) s.innerHTML = setup;
+  }
+  const SETUP_KEY = '<b>개발자 비밀번호가 아직 없습니다.</b><ol><li>Cloudflare 대시보드에서 이 Pages 프로젝트의 설정으로 가세요.</li><li>변수 및 비밀에서 이름 <b>ADMIN_KEY</b>, 유형 비밀(Secret)로 비밀번호를 추가하세요.</li><li>사이트를 다시 배포하면 이 화면에서 그 비밀번호로 들어올 수 있습니다.</li></ol>';
+  const SETUP_DB = '<b>결과를 저장할 데이터베이스가 연결되지 않았습니다.</b><ol><li>Cloudflare 대시보드에서 이 Pages 프로젝트의 설정 → 바인딩으로 가세요.</li><li>D1 데이터베이스를 추가하고 변수 이름을 <b>DB</b>로 적으세요.</li><li>사이트를 다시 배포하세요.</li></ol>';
+  const SETUP_HOST = '<b>이 주소에서는 결과 저장 기능이 동작하지 않습니다.</b> 결과 저장과 이 관리자 페이지는 Cloudflare Pages에 올렸을 때만 쓸 수 있습니다. GitHub Pages 같은 정적 호스팅에서는 검사와 공유만 됩니다.';
+  function fail(e) {
+    if (e.message === 'auth') { store.set(''); key = ''; showLogin('비밀번호가 맞지 않습니다.'); }
+    else if (e.message === 'no-key') showLogin('', SETUP_KEY);
+    else if (e.message === 'no-db') showLogin('', SETUP_DB);
+    else if (e.status === 404 || e.status === 405) showLogin('', SETUP_HOST);
+    else showLogin('불러오지 못했습니다. 잠시 뒤 다시 시도하세요. (' + e.message + ')');
+  }
+
+  function kpis(s) {
+    const n = s.total.n || 0, sh = (s.via.find(x => x.k === 'share') || {}).c || 0, full = (s.modes.find(x => x.k === 'full') || {}).c || 0;
+    $('#kpi').innerHTML = [
+      [fmtN(n), '전체 응시'], [fmtN(s.today), '오늘 응시'], [n ? (Math.round(s.total.avg * 10) / 10).toFixed(1) : '–', '평균 IQ'],
+      [n ? pct(sh, n) + '%' : '–', '공유 링크로 온 사람'], [n ? Math.round((s.ab.dur || 0) / 60) + '분' : '–', `평균 걸린 시간, 정밀 검사 ${Math.round(pct(full, n))}%`]
+    ].map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join('');
+  }
+  function histChart(s) {
+    const W = 640, H = 240, L = 8, R = 8, T = 18, B = 26, lo = 40, hi = 160, n = s.total.n || 0;
+    const bins = []; for (let b = lo; b < hi; b += 5) bins.push({ b, c: 0 });
+    s.hist.forEach(h => { const i = Math.min(bins.length - 1, Math.max(0, (h.b - lo) / 5)); bins[i].c += h.c; });
+    const exp = bins.map(x => n * (Phi((x.b + 5 - 100) / 15) - Phi((x.b - 100) / 15)));
+    const max = Math.max(1, ...bins.map(x => x.c), ...exp), X = v => L + (v - lo) / (hi - lo) * (W - L - R), Y = v => H - B - v / max * (H - B - T), bw = (W - L - R) / bins.length;
+    let o = bins.map((x, i) => x.c ? `<rect x="${(X(x.b) + 1.5).toFixed(1)}" y="${Y(x.c).toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${(H - B - Y(x.c)).toFixed(1)}" rx="2" fill="${x.b >= 130 ? '#C9B8FF' : x.b < 70 ? '#7FD8CF' : '#8DB7FF'}" opacity=".85"><title>${x.b}–${x.b + 4}: ${x.c}명</title></rect>${x.c === Math.max(...bins.map(y => y.c)) ? `<text class="vl" x="${(X(x.b) + bw / 2).toFixed(1)}" y="${(Y(x.c) - 5).toFixed(1)}" text-anchor="middle">${x.c}</text>` : ''}` : '').join('');
+    o += `<path d="${exp.map((e, i) => (i ? 'L' : 'M') + (X(bins[i].b) + bw / 2).toFixed(1) + ' ' + Y(e).toFixed(1)).join('')}" fill="none" stroke="#F3F4F6" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`;
+    o += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#3A3F4A"/>` + [55, 70, 85, 100, 115, 130, 145].map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${H - B}" y2="${H - B + 4}" stroke="#3A3F4A"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle">${t}</text>`).join('');
+    $('#hist').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="IQ 분포 막대그래프">${o}</svg>`;
+  }
+  function daysChart(s) {
+    const W = 460, H = 240, L = 8, R = 8, T = 18, B = 26, end = s.todayDay, map = Object.fromEntries(s.days.map(d => [d.d, d]));
+    const ds = []; for (let d = end - 29; d <= end; d++) ds.push({ d, c: (map[d] || {}).c || 0 });
+    const max = Math.max(1, ...ds.map(x => x.c)), bw = (W - L - R) / 30, Y = v => H - B - v / max * (H - B - T);
+    const lab = d => { const t = new Date(d * 86400000); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`; };
+    let o = ds.map((x, i) => `<rect x="${(L + i * bw + 1.5).toFixed(1)}" y="${Y(x.c).toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${Math.max(x.c ? 2 : 0, H - B - Y(x.c)).toFixed(1)}" rx="2" fill="${i === 29 ? '#F3F4F6' : '#8DB7FF'}"><title>${lab(x.d)}: ${x.c}명</title></rect>`).join('');
+    const peak = ds.reduce((a, x, i) => x.c > ds[a].c ? i : a, 0);
+    if (ds[peak].c) o += `<text class="vl" x="${(L + peak * bw + bw / 2).toFixed(1)}" y="${(Y(ds[peak].c) - 5).toFixed(1)}" text-anchor="middle">${ds[peak].c}</text>`;
+    o += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#3A3F4A"/>` + [0, 7, 14, 21, 29].map(i => `<text x="${(L + i * bw + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${i === 29 ? '오늘' : lab(ds[i].d)}</text>`).join('');
+    $('#days').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 30일 하루 응시 수">${o}</svg>`;
+    $('#dsub').textContent = `하루 응시 수, 30일 합계 ${fmtN(ds.reduce((a, x) => a + x.c, 0))}명 (한국 시간)`;
+  }
+  function lists(s) {
+    const n = s.total.n || 0, tc = Object.fromEntries(s.tiers.map(t => [t.k, t.c]));
+    $('#tiers').innerHTML = Z.TIERS.map(t => { const c = tc[t.k] || 0; return `<li><span class="nm"><i style="background:${t.bg}">${Z.charSVG(t.k)}</i>${t.name}</span><span class="n">${fmtN(c)}<small>${pct(c, n)}%</small></span><span class="tr"><em style="width:${pct(c, n)}%"></em></span></li>`; }).join('');
+    $('#abil').innerHTML = Object.keys(ABN).map(k => { const v = s.ab[k]; return `<li><span class="nm">${ABN[k]}</span><span class="n">${v == null ? '–' : (Math.round(v * 10) / 10).toFixed(1)}</span><span class="tr"><em style="width:${v == null ? 0 : Math.max(2, Math.min(100, (v - 55) / 90 * 100))}%"></em></span></li>`; }).join('');
+    const dl = (title, arr, lab, val) => `<div><h3>${title}</h3><dl>${arr.length ? arr.map(x => `<div><dt>${esc(lab(x))}</dt><dd>${val ? val(x) : `${fmtN(x.c)}명, ${Math.round(pct(x.c, n))}%`}</dd></div>`).join('') : '<div><dt>없음</dt><dd></dd></div>'}</dl></div>`;
+    $('#mini').innerHTML = dl('유입', s.via, x => VIA[x.k] || x.k) + dl('앱', [...s.app].sort((a, b) => b.c - a.c), x => APP[x.k] ?? x.k) + dl('나이대 (평균 IQ)', s.ages, x => AGES[x.k] || '?', x => `${fmtN(x.c)}명, ${Math.round(x.a)}`) + dl('기기', [...s.device].sort((a, b) => b.c - a.c), x => DEV[x.k] || x.k) + dl('검사', s.modes, x => (MODE[x.k] || x.k) + ' 검사') + dl('국가', s.country, x => x.k || '알 수 없음');
+  }
+  function rowHtml(r) {
+    const t = tier(r.tier), ab = Object.keys(ABN).map(k => `<span>${ABN[k]} <b>${r[k] ?? '–'}</b></span>`).join('');
+    const meta = [MODE[r.mode] || r.mode, AGES[r.age] || '', mmss(r.dur), VIA[r.via] || '', APP[r.app || ''] && r.app ? APP[r.app] : '', DEV[r.device] || ''].filter(Boolean).join(', ');
+    return `<li data-id="${r.id}"><span class="iq">${r.iq}</span><i style="background:${t.bg}" title="${esc(t.name)}">${Z.charSVG(t.k)}</i>
+      <div class="who"><b>${r.name ? esc(r.name) : '이름 없음'}</b><small>${ago(r.ts)}, ${esc(meta)}</small></div>
+      <div class="ab">${ab}${r.flags ? `<span class="w">신뢰도 주의 ${r.flags}개</span>` : ''}</div>
+      <div class="ra"><a href="/r/${r.iq}/${esc(r.code)}" target="_blank" rel="noopener">보기</a><button type="button" data-del="${r.id}">삭제</button></div></li>`;
+  }
+  async function loadRows(reset) {
+    if (busy) return; busy = true; $('#more').disabled = true;
+    try {
+      if (reset) { last = null; $('#rows').innerHTML = ''; }
+      const p = new URLSearchParams({ limit: '50' }); if (last) p.set('before', last); if (q) p.set('q', q);
+      const d = await api('/api/admin/list?' + p);
+      $('#rows').insertAdjacentHTML('beforeend', d.rows.map(rowHtml).join(''));
+      if (d.rows.length) last = d.rows[d.rows.length - 1].id;
+      $('#more').hidden = d.rows.length < 50;
+      $('#empty').hidden = !!$('#rows').children.length;
+      $('#empty').textContent = q ? `"${q}" 이름의 기록이 없습니다.` : '아직 저장된 결과가 없습니다. 사이트에서 검사를 끝내면 여기에 나타납니다.';
+    } finally { busy = false; $('#more').disabled = false; }
+  }
+  async function loadAll() {
+    try {
+      const s = await api('/api/admin/stats');
+      $('#login').hidden = true; $('#dash').hidden = false;
+      kpis(s); histChart(s); daysChart(s); lists(s);
+      $('#upd').textContent = `${kst(Date.now())} 기준` + (s.total.first ? `, 첫 기록 ${kst(s.total.first)}` : '');
+      await loadRows(true);
+    } catch (e) { fail(e); }
+  }
+  async function csv() {
+    const b = $('#csv'); b.disabled = true; b.textContent = '모으는 중';
+    try {
+      let all = [], before = null;
+      for (let i = 0; i < 40; i++) { const p = new URLSearchParams({ limit: '500' }); if (before) p.set('before', before); if (q) p.set('q', q); const d = await api('/api/admin/list?' + p); all = all.concat(d.rows); if (d.rows.length < 500) break; before = d.rows[d.rows.length - 1].id; }
+      const head = ['번호', '시간(한국)', '이름', 'IQ', '신뢰구간', '백분위', '결과 동물', '검사', '나이대', '행렬', '도형 유추', '다른 하나', '수열', '전개도', '걸린 시간(초)', '응답 일관성', '주의 항목', '유입', '앱', '기기', '국가', '결과 링크'];
+      const cell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      const lines = all.map(r => [r.id, new Date(r.ts).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }), r.name || '', r.iq, `${r.lo}-${r.hi}`, r.pct, tier(r.tier).name, MODE[r.mode] || r.mode, AGES[r.age] || '', r.fr, r.vs, r.vr, r.wm, r.ps, r.dur, r.lz, r.flags, VIA[r.via] || r.via, APP[r.app || ''] || r.app, DEV[r.device] || r.device, r.country || '', `${location.origin}/r/${r.iq}/${r.code}`].map(cell).join(','));
+      const blob = new Blob(['﻿' + head.join(',') + '\n' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(blob); a.download = `iq-results-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.csv`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) { fail(e); } finally { b.disabled = false; b.textContent = 'CSV 받기'; }
+  }
+
+  $('#lf').addEventListener('submit', e => { e.preventDefault(); key = $('#pw').value; store.set(key); $('#lmsg').textContent = ''; loadAll(); });
+  $('#re').addEventListener('click', loadAll);
+  $('#out').addEventListener('click', () => { store.set(''); key = ''; $('#pw').value = ''; showLogin(''); });
+  $('#more').addEventListener('click', () => loadRows(false).catch(fail));
+  $('#csv').addEventListener('click', csv);
+  let qt = null; $('#q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { q = e.target.value.trim(); loadRows(true).catch(fail); }, 300); });
+  $('#rows').addEventListener('click', async e => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '정말 삭제'; setTimeout(() => { if (b.isConnected) { b.classList.remove('arm'); b.textContent = '삭제'; } }, 3000); return; }
+    b.disabled = true;
+    try { await api('/api/admin/delete', { method: 'POST', body: JSON.stringify({ id: +b.dataset.del }) }); b.closest('li').remove(); } catch (err) { fail(err); }
+  });
+  if (location.hash.startsWith('#k=')) { try { key = decodeURIComponent(location.hash.slice(3)); store.set(key); } catch (e) {} history.replaceState(null, '', location.pathname); }
+  if (key) loadAll(); else showLogin('');
+}
+</script>
+</body>
+</html>
